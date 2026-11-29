@@ -2,7 +2,17 @@
 
 Build a specialized container image from a NuGet package list and CShells settings. Use the `nuplane-image` CLI or call the same builder from C#. The included CShells Host is a .NET 10 ASP.NET Core base with Nuplane and CShells and zero application features.
 
-The CLI is packaged as the `Nuplane.ImageBuilder.Tool` .NET tool. Once a release is available on NuGet.org, install it with `dotnet tool install --global Nuplane.ImageBuilder.Tool`. Add `--version <version>` for a specific preview. Run `nuplane-image --help` to see the commands.
+## Install the .NET tool
+
+Once the package is available on NuGet.org, install `Nuplane.ImageBuilder.Tool` with the .NET 10 SDK. Add `--prerelease` for the latest preview or `--version <version>` to pin a release.
+
+```sh
+dotnet tool install --global Nuplane.ImageBuilder.Tool
+nuplane-image --version
+nuplane-image --help
+```
+
+To pin the tool for a team, install it with `dotnet tool install --local Nuplane.ImageBuilder.Tool --version <version>` and commit the tool manifest. Developers can then run `dotnet tool restore` and invoke it with `dotnet tool run nuplane-image --help`. The [sample below](#try-the-sample) also shows how to pack and install the tool from source.
 
 ## Open the web workbench
 

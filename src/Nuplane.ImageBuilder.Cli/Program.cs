@@ -1,12 +1,41 @@
 using System.ComponentModel;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using Nuplane.ImageBuilder;
 
-if (args.Length == 0 || args is ["--help"] or ["-h"])
+const string planUsage = "nuplane-image plan <recipe.json> [--lock <file>]";
+const string buildUsage = "nuplane-image build <recipe.json> --tag <image:tag> [--lock <file>]";
+const string verifyUsage = "nuplane-image verify <image:tag>";
+
+if (args is [] or ["--help"] or ["-h"])
 {
     Usage();
     return 0;
+}
+
+if (args is ["--version"])
+{
+    var assembly = Assembly.GetExecutingAssembly();
+    var version = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+    Console.WriteLine(version?.Split('+', 2)[0] ?? assembly.GetName().Version?.ToString());
+    return 0;
+}
+
+if (args is [var command, "--help" or "-h"])
+{
+    var usage = command switch
+    {
+        "plan" => planUsage,
+        "build" => buildUsage,
+        "verify" => verifyUsage,
+        _ => null
+    };
+    if (usage is not null)
+    {
+        Console.WriteLine(usage);
+        return 0;
+    }
 }
 
 using var cancellation = new CancellationTokenSource();
@@ -88,9 +117,10 @@ static void Print<T>(T value)
 static void Usage()
 {
     Console.WriteLine("Nuplane Image Builder");
-    Console.WriteLine("  nuplane-image plan <recipe.json> [--lock <file>]");
-    Console.WriteLine("  nuplane-image build <recipe.json> --tag <image:tag> [--lock <file>]");
-    Console.WriteLine("  nuplane-image verify <image:tag>");
+    Console.WriteLine($"  {planUsage}");
+    Console.WriteLine($"  {buildUsage}");
+    Console.WriteLine($"  {verifyUsage}");
+    Console.WriteLine("  nuplane-image --version");
 }
 
 internal sealed class ConsoleProgress : IProgress<string>
