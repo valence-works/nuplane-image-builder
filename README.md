@@ -2,6 +2,8 @@
 
 Build a specialized container image from a NuGet package list and CShells settings. Use the `nuplane-image` CLI or call the same builder from C#. The included CShells Host is a .NET 10 ASP.NET Core base with Nuplane and CShells and zero application features.
 
+The CLI is packaged as the `Nuplane.ImageBuilder.Tool` .NET tool. Once a release is available on NuGet.org, install it with `dotnet tool install --global Nuplane.ImageBuilder.Tool`. Add `--version <version>` for a specific preview. Run `nuplane-image --help` to see the commands.
+
 ## Open the web workbench
 
 Try the [hosted Hello walkthrough](https://lilac-walrus-qev9.here.now/) in your browser. It replays real Docker results for the same profile with the Hello feature enabled and disabled. It includes the manifest, cargo inspection, and a downloadable recipe for each setting.
@@ -92,3 +94,9 @@ Start with an empty `/app/profile`. The host consumes `shells.json`, `packages/`
 ## Roadmap
 
 The local workbench covers profile authoring, build logs, and cargo inspection. A hosted developer portal could extend the same recipes and locks to shared package feeds, team image catalogs, and managed build workers.
+
+## Publish NuGet packages
+
+The [Publish Image Builder packages workflow](.github/workflows/publish-packages.yml) packs `Nuplane.ImageBuilder` and `Nuplane.ImageBuilder.Tool`, then installs and checks the packed tool. A manual run only produces the package artifacts. A published GitHub release also pushes both packages to NuGet.org, using the version in the release tag with any leading `v` removed. Mark preview tags such as `v0.1.0-preview.2` as prereleases on GitHub.
+
+Before publishing the first release, configure [NuGet.org Trusted Publishing](https://learn.microsoft.com/en-us/nuget/nuget-org/trusted-publishing) for owner `valence-works`, repository `nuplane-image-builder`, and workflow `publish-packages.yml`. Leave Environment blank and allow publishing new packages and versions for the two package IDs. Set `NUGET_ORG_USERNAME` in GitHub Actions to the corresponding NuGet.org username. The workflow accepts either a variable or a secret for that username and requests its publishing key through OIDC.

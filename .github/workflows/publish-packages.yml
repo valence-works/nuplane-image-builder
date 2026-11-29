@@ -1,0 +1,130 @@
+name: Publish Image Builder packages
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: imagebuilder-packages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Resolve package version
+        id: version
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_PRERELEASE: ${{ github.event.release.prerelease }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == release ]]; then
+            version="${RELEASE_TAG#v}"
+          else
+            version="$(dotnet msbuild src/Nuplane.ImageBuilder/Nuplane.ImageBuilder.csproj -nologo -getProperty:Version)"
+          fi
+          if [[ ! "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$ ]]; then
+            echo "::error::Choose a version such as 0.1.0 or 0.1.0-preview.2."
+            exit 1
+          fi
+          if [[ "$GITHUB_EVENT_NAME" == release ]]; then
+            prerelease=false
+            if [[ "$version" == *-* ]]; then prerelease=true; fi
+            if [[ "$prerelease" != "$RELEASE_PRERELEASE" ]]; then
+              echo "::error::The release's prerelease setting must match its version tag."
+              exit 1
+            fi
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Pack NuGet library and .NET tool
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          dotnet pack src/Nuplane.ImageBuilder/Nuplane.ImageBuilder.csproj \
+            --configuration Release --output artifacts/packages "-p:Version=$VERSION"
+          dotnet pack src/Nuplane.ImageBuilder.Cli/Nuplane.ImageBuilder.Cli.csproj \
+            --configuration Release --output artifacts/packages "-p:Version=$VERSION"
+
+      - name: Install and check the packed tool
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          config="$RUNNER_TEMP/imagebuilder-packages.config"
+          cat > "$config" <<EOF
+          <configuration>
+            <packageSources>
+              <clear />
+              <add key="candidate" value="$GITHUB_WORKSPACE/artifacts/packages" />
+            </packageSources>
+          </configuration>
+          EOF
+          dotnet tool install Nuplane.ImageBuilder.Tool --version "$VERSION" \
+            --tool-path "$RUNNER_TEMP/imagebuilder-tool" --configfile "$config"
+          "$RUNNER_TEMP/imagebuilder-tool/nuplane-image" --help
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: imagebuilder-packages
+          path: artifacts/packages/*.nupkg
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'release'
+    needs: pack
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: imagebuilder-packages
+          path: artifacts/packages
+
+      - name: Check publishing identity
+        env:
+          NUGET_USER: ${{ vars.NUGET_ORG_USERNAME || secrets.NUGET_ORG_USERNAME }}
+        run: |
+          if [[ -z "$NUGET_USER" ]]; then
+            echo "::error::Set NUGET_ORG_USERNAME to the NuGet.org account used for Trusted Publishing."
+            exit 1
+          fi
+
+      - name: Sign in to NuGet.org with OIDC
+        id: nuget
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+        with:
+          user: ${{ vars.NUGET_ORG_USERNAME || secrets.NUGET_ORG_USERNAME }}
+
+      - name: Publish the library and tool
+        env:
+          VERSION: ${{ needs.pack.outputs.version }}
+          NUGET_API_KEY: ${{ steps.nuget.outputs.NUGET_API_KEY }}
+        run: |
+          set -euo pipefail
+          for package in Nuplane.ImageBuilder Nuplane.ImageBuilder.Tool; do
+            dotnet nuget push "artifacts/packages/$package.$VERSION.nupkg" \
+              --source https://api.nuget.org/v3/index.json --api-key "$NUGET_API_KEY" --skip-duplicate
+          done
