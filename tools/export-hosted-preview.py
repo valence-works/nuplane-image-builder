@@ -172,7 +172,8 @@ def write_site_assets(output):
         (output / name).write_bytes(content)
         html = html.replace(f'"{source.name}"', f'"{name}"')
     (output / "index.html").write_text(html, encoding="utf-8")
-    shutil.copyfile(shared / "harbor.jpg", output / "harbor.jpg")
+    for image in ("harbor-day.jpg", "harbor.jpg"):
+        shutil.copyfile(shared / image, output / image)
 
 
 def main():

@@ -42,6 +42,7 @@
   --log-ink: #d2e7db;
   --error: #963d32;
   --focus: #247c69;
+  --harbor-scene: url("harbor-day.jpg");
   font-synthesis: none;
 }
 :root[data-theme="dark"] {
@@ -85,6 +86,7 @@
   --log-ink: #d2e7db;
   --error: #ffb1a3;
   --focus: #a6e6cc;
+  --harbor-scene: url("harbor.jpg");
 }
 * { box-sizing: border-box; }
 body { margin: 0; }
@@ -191,7 +193,7 @@ code, pre, textarea {
   z-index: -1;
   inset: 0 0 0 30%;
   background: linear-gradient(90deg, #101f2c, transparent 59%), linear-gradient(0deg, #10223066, transparent),
-    url("/harbor.jpg") 58% 54% / cover no-repeat;
+    var(--harbor-scene) 58% 54% / cover no-repeat;
 }
 .hero-copy { max-width: 583px; padding: 45px 0 46px 48px; }
 .hero-label { display: flex; align-items: center; gap: 9px; color: #bce6d8; font-size: .79rem; font-weight: 670; }
@@ -312,7 +314,7 @@ details > label { margin-top: 10px; }
   .masthead-actions { gap: 8px; }
   .docs { font-size: .7rem; }
   .hero { margin-top: 18px; min-height: 0; }
-  .hero::before { inset: 0; background: linear-gradient(90deg, #101f2c 8%, #101f2c94 100%), url("/harbor.jpg") 63% center / cover; }
+  .hero::before { inset: 0; background: linear-gradient(90deg, #101f2c 8%, #101f2c94 100%), var(--harbor-scene) 63% center / cover; }
   .hero-copy { padding: 29px 17px; }
   .hero h1 { font-size: clamp(2.4rem, 10.7vw, 3.05rem); }
   .hero-copy > p:not(.hero-label) { font-size: .87rem; }
