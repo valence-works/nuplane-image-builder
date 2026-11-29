@@ -10,7 +10,7 @@ You need the .NET 10 SDK and Docker with a Buildx builder that can see locally t
 docker buildx build --load -t cshells-host:local -f src/CShells.Host/Dockerfile .
 dotnet pack examples/HelloFeature -o .artifacts/feed
 dotnet pack src/Nuplane.ImageBuilder.Cli -o .artifacts/tools
-dotnet tool install Nuplane.ImageBuilder.Tool --version 0.1.0-preview.1 \
+dotnet tool install Nuplane.ImageBuilder.Tool --version 0.1.0-preview.2 \
   --tool-path .artifacts/bin --source .artifacts/tools
 
 .artifacts/bin/nuplane-image plan examples/hello.json --lock .artifacts/hello.lock.json
@@ -22,11 +22,30 @@ Start the built image with `docker run --rm -p 127.0.0.1:8080:8080 hello-profile
 
 The [sample recipe](examples/hello.json) selects the base, [shell settings](examples/shells.json), and exact NuGet package versions. An empty `packages` object builds a profile without adding packages. Paths in the recipe are relative to the recipe file. Use the optional `nuGetConfig` to select feeds and source mappings. Keep credentials and application secrets in your build environment or runtime configuration.
 
-- `plan` resolves the package graph and writes a lock with the local base image ID, platform, shell settings hash, and package archive hashes. Review the lock alongside the recipe and shell settings.
+- `plan` resolves the package graph and locks the base image, platform, shell settings hash, and package archive hashes. Review the lock alongside the recipe and shell settings.
 - `build` restores in locked mode, checks the inputs, and copies the package archives, Nuplane manifests, and shell settings into the image. Build progress goes to stderr and the image reference and ID go to stdout as JSON.
 - `verify` starts the image with networking disabled and waits for its Docker health check. In the stock host, that check activates the configured shells and checks that their requested features are present.
 
 The stock host loads the baked packages from the image. Build and verification target one local Linux platform per invocation.
+
+## Use a registry base
+
+Set `pullBaseImage` in the recipe and use a fully qualified registry reference. Set `platform` when sharing a recipe across architectures. Otherwise, `plan` uses the Docker engine's Linux platform.
+
+```json
+{
+  "schemaVersion": 1,
+  "baseImage": "registry.example.com/cshells-host:preview",
+  "pullBaseImage": true,
+  "platform": "linux/amd64",
+  "shells": "shells.json",
+  "packages": {}
+}
+```
+
+Planning from a tag records the registry digest. Building pulls that approved digest for the locked platform, so the same lock works on another Docker engine even after the tag moves. A recipe can also name the digest directly. Both machines need access to the registry and to the NuGet sources used by the recipe. The CLI uses Docker's existing registry login and requires Docker Engine API 1.49 or newer for selecting a specific platform.
+
+Leaving `pullBaseImage` unset keeps the local-image workflow and the version 1 lock format.
 
 ## Use from C#
 

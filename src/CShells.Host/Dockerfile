@@ -10,7 +10,8 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 LABEL io.valenceworks.image-profile.contract="1" \
       io.valenceworks.image-profile.deps="/app/CShells.Host.deps.json" \
-      io.valenceworks.image-profile.tfm="net10.0"
+      io.valenceworks.image-profile.tfm="net10.0" \
+      org.opencontainers.image.source="https://github.com/valence-works/nuplane-image-builder"
 COPY --from=build /out/ .
 RUN mkdir -p /app/profile /app/.nuplane && chown "$APP_UID" /app/.nuplane
 USER $APP_UID

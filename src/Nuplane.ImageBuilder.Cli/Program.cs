@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using Nuplane.ImageBuilder;
 
@@ -9,6 +10,12 @@ if (args.Length == 0 || args is ["--help"] or ["-h"])
 }
 
 using var cancellation = new CancellationTokenSource();
+using var termination = OperatingSystem.IsWindows() ? null :
+    PosixSignalRegistration.Create(PosixSignal.SIGTERM, signal =>
+    {
+        signal.Cancel = true;
+        cancellation.Cancel();
+    });
 Console.CancelKeyPress += (_, eventArgs) =>
 {
     eventArgs.Cancel = true;

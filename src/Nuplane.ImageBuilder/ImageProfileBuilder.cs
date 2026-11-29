@@ -26,7 +26,7 @@ public sealed class ImageProfileBuilder
         if (new[] { Path.GetFullPath(recipePath), input.ShellPath, input.NuGetConfig }
             .Contains(destination, StringComparer.OrdinalIgnoreCase))
             throw new ArgumentException("Choose a lock path separate from the recipe, shell settings and NuGet configuration.");
-        var image = await InspectAsync(input.Recipe.BaseImage, work.Path, cancellationToken);
+        var image = await ResolveBaseAsync(input.Recipe, null, work.Path, cancellationToken);
         var packagesProvided = await ReadHostPackagesAsync(image, work.Path, cancellationToken);
         var plan = await ResolveAsync(input, image, packagesProvided, work.Path, null, cancellationToken);
 
@@ -52,12 +52,9 @@ public sealed class ImageProfileBuilder
         var expected = await ReadJsonAsync<ProfileLock>(lockPath, cancellationToken);
         if (expected.Packages is null || expected.NuGetLock.ValueKind != JsonValueKind.Object)
             throw new InvalidOperationException("The profile lock is missing its package inventory or NuGet lock.");
-        var image = await InspectAsync(input.Recipe.BaseImage, work.Path, cancellationToken);
-        if (expected.SchemaVersion != 1 || expected.BaseImageId != image.Id ||
-            expected.Platform != image.Platform || expected.TargetFramework != image.TargetFramework)
-            throw new InvalidOperationException("The base image or platform differs from the profile lock. Run plan and review the new lock.");
         if (expected.ShellSettingsSha256 != input.ShellSettingsSha256)
             throw new InvalidOperationException("The shell settings differ from the profile lock. Run plan and review the new lock.");
+        var image = await ResolveBaseAsync(input.Recipe, expected, work.Path, cancellationToken);
         if (string.IsNullOrWhiteSpace(imageTag) || imageTag.StartsWith('-'))
             throw new ArgumentException("Choose an output image tag.", nameof(imageTag));
         var outputImage = await FindImageIdAsync(imageTag, work.Path, cancellationToken);
@@ -88,6 +85,7 @@ public sealed class ImageProfileBuilder
                 package.Id, package.Version, feed = FeedName, hash = "sha512:" + package.Sha512, timestamp = ManifestTimestamp
             })
         }, cancellationToken);
+        SetProfilePermissions(profile, feed);
 
         // Tag the resolved image ID for this build so a caller's mutable base tag can move safely.
         var pinned = "nuplane-image-builder/base:" + Guid.NewGuid().ToString("N");
@@ -99,9 +97,10 @@ public sealed class ImageProfileBuilder
             var iid = Path.Combine(work.Path, "image.id");
             await Command.RunAsync("docker", ["buildx", "build", "--load", "--pull=false", "--network", "none",
                 "--progress", "plain", "--platform", image.Platform, "--iidfile", iid, "--tag", imageTag,
-                "--label", "org.opencontainers.image.base.name=" + input.Recipe.BaseImage,
+                "--label", "org.opencontainers.image.base.name=" + (image.RegistryReference ?? input.Recipe.BaseImage),
                 "--label", Label + "base-id=" + image.Id, context], work.Path, cancellationToken, progress);
-            return new BuildResult(imageTag, (await File.ReadAllTextAsync(iid, cancellationToken)).Trim(), image.Id, image.Platform);
+            return new BuildResult(imageTag, (await File.ReadAllTextAsync(iid, cancellationToken)).Trim(), image.Id,
+                image.Platform, image.RegistryReference);
         }
         finally
         {
@@ -118,7 +117,7 @@ public sealed class ImageProfileBuilder
         deadline.CancelAfter(timeout);
         try
         {
-            await Command.RunAsync("docker", ["run", "--detach", "--pull", "never", "--network", "none",
+            await Command.RunAsync("docker", ["run", "--detach", "--pull", "never", "--network", "none", "--platform", metadata.Platform,
                 "--name", name, metadata.Id], work.Path, deadline.Token);
             while (true)
             {
@@ -187,6 +186,7 @@ public sealed class ImageProfileBuilder
             throw new InvalidOperationException("NuGet did not produce a dependency lock.");
         using var assets = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(directory, "obj", "project.assets.json"), token));
         using var nugetLock = JsonDocument.Parse(await File.ReadAllTextAsync(lockFile, token));
+        var roots = input.Recipe.Packages.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
         var packages = new List<LockedPackage>();
         foreach (var library in assets.RootElement.GetProperty("libraries").EnumerateObject().OrderBy(item => item.Name, StringComparer.OrdinalIgnoreCase))
         {
@@ -199,7 +199,8 @@ public sealed class ImageProfileBuilder
             {
                 if (!string.Equals(version, supplied, StringComparison.OrdinalIgnoreCase))
                     throw new InvalidOperationException($"The profile requires {id} {version}, but the base supplies {supplied}.");
-                continue;
+                if (!roots.Contains(id))
+                    continue;
             }
 
             await using var archive = File.OpenRead(ArchivePath(directory, id, version));
@@ -207,15 +208,107 @@ public sealed class ImageProfileBuilder
             packages.Add(new LockedPackage(id, version, hash));
         }
 
-        return new ProfileLock(1, image.Id, image.Platform, image.TargetFramework, input.ShellSettingsSha256,
-            nugetLock.RootElement.Clone(), packages);
+        var portable = image.RegistryReference is not null;
+        return new ProfileLock(portable ? 2 : 1, portable ? null : image.Id, image.Platform, image.TargetFramework,
+            input.ShellSettingsSha256, nugetLock.RootElement.Clone(), packages, image.RegistryReference);
     }
 
-    private static async Task<BaseImage> InspectAsync(string reference, string directory, CancellationToken token)
+    private static async Task<BaseImage> ResolveBaseAsync(ImageRecipe recipe, ProfileLock? expected,
+        string directory, CancellationToken token)
+    {
+        if (expected is not null &&
+            (expected.SchemaVersion != (recipe.PullBaseImage ? 2 : 1) ||
+             string.IsNullOrWhiteSpace(expected.Platform) || !IsPlatform(expected.Platform) ||
+             (recipe.Platform is not null && expected.Platform != recipe.Platform)))
+            throw BaseChanged();
+
+        if (!recipe.PullBaseImage)
+        {
+            var local = await InspectAsync(recipe.BaseImage, directory, token, recipe.Platform);
+            if (expected is not null &&
+                (expected.BaseImageId != local.Id || expected.Platform != local.Platform ||
+                 expected.TargetFramework != local.TargetFramework || expected.BaseImageDigest is not null))
+                throw BaseChanged();
+            return local;
+        }
+
+        var repository = RegistryRepository(recipe.BaseImage);
+        var separator = recipe.BaseImage.IndexOf('@');
+        var recipeReference = separator < 0 ? null : repository + recipe.BaseImage[separator..];
+        var platform = expected?.Platform ?? recipe.Platform ??
+            await Command.RunAsync("docker", ["version", "--format", "{{.Server.Os}}/{{.Server.Arch}}"], directory, token);
+        if (!IsPlatform(platform))
+            throw new InvalidOperationException("Choose a Linux platform such as linux/amd64 or linux/arm64.");
+
+        string lockedReference;
+        if (expected is not null)
+        {
+            if (expected.BaseImageId is not null || expected.BaseImageDigest is not { } saved ||
+                !saved.StartsWith(repository + "@", StringComparison.Ordinal) ||
+                !IsDigest(saved[(repository.Length + 1)..]) ||
+                (recipeReference is not null && saved != recipeReference))
+                throw BaseChanged();
+            lockedReference = saved;
+        }
+        else if (recipeReference is not null)
+        {
+            if (!IsDigest(recipeReference[(repository.Length + 1)..]))
+                throw new InvalidOperationException("The registry base image requires a sha256 digest.");
+            lockedReference = recipeReference;
+        }
+        else
+        {
+            var digest = await Command.RunAsync("docker", ["buildx", "imagetools", "inspect", recipe.BaseImage,
+                "--format", "{{.Manifest.Digest}}"], directory, token);
+            if (!IsDigest(digest))
+                throw new InvalidOperationException("Docker did not return a sha256 digest for the registry base image.");
+            lockedReference = repository + "@" + digest;
+        }
+
+        await Command.RunAsync("docker", ["pull", "--platform", platform, lockedReference], directory, token);
+        var image = await InspectAsync(lockedReference, directory, token, platform);
+        if (image.Platform != platform || (expected is not null && expected.TargetFramework != image.TargetFramework))
+            throw BaseChanged();
+        return image with { RegistryReference = lockedReference };
+    }
+
+    private static string RegistryRepository(string reference)
+    {
+        var slash = reference.IndexOf('/');
+        if (slash < 1 || !reference[..slash].Contains('.') && !reference[..slash].Contains(':') &&
+            reference[..slash] != "localhost")
+            throw new InvalidOperationException("Include the registry hostname in a registry-backed base image reference.");
+
+        var suffix = reference.IndexOf('@');
+        var name = suffix < 0 ? reference : reference[..suffix];
+        var tag = name.LastIndexOf(':');
+        return tag > name.LastIndexOf('/') ? name[..tag] : name;
+    }
+
+    private static bool IsPlatform(string platform) => Regex.IsMatch(platform, @"\Alinux/[a-z0-9]+\z");
+
+    private static bool IsDigest(string digest) => Regex.IsMatch(digest, @"\Asha256:[0-9a-f]{64}\z");
+
+    private static InvalidOperationException BaseChanged()
+        => new("The base image or platform differs from the profile lock. Run plan and review the new lock.");
+
+    private static async Task<BaseImage> InspectAsync(string reference, string directory, CancellationToken token,
+        string? platform = null)
     {
         if (string.IsNullOrWhiteSpace(reference) || reference.StartsWith('-'))
             throw new ArgumentException("Choose a base image reference.");
-        var output = await Command.RunAsync("docker", ["image", "inspect", "--format", "{{json .}}", reference], directory, token);
+        var arguments = new List<string> { "image", "inspect", "--format", "{{json .}}" };
+        string? indexId = null;
+        if (platform is not null)
+        {
+            // Containerd reports the selected manifest ID with --platform. Use the
+            // locally addressable index ID for create and tag.
+            indexId = await Command.RunAsync("docker", ["image", "inspect", "--format", "{{.Id}}", reference],
+                directory, token);
+            arguments.AddRange(["--platform", platform]);
+        }
+        arguments.Add(indexId ?? reference);
+        var output = await Command.RunAsync("docker", arguments, directory, token);
         using var document = JsonDocument.Parse(output);
         var root = document.RootElement;
         if (!root.GetProperty("Config").TryGetProperty("Labels", out var labels) ||
@@ -226,11 +319,11 @@ public sealed class ImageProfileBuilder
             throw new InvalidOperationException("The base image does not declare image-profile contract version 1.");
         var depsFile = deps.GetString() ?? "";
         var framework = tfm.GetString() ?? "";
-        var platform = root.GetProperty("Os").GetString() + "/" + root.GetProperty("Architecture").GetString();
+        var imagePlatform = root.GetProperty("Os").GetString() + "/" + root.GetProperty("Architecture").GetString();
         if (!Regex.IsMatch(depsFile, @"^/app/[A-Za-z0-9_.-]+\.deps\.json$") ||
-            !Regex.IsMatch(framework, @"^net[0-9]+\.[0-9]+$") || !platform.StartsWith("linux/", StringComparison.Ordinal))
+            !Regex.IsMatch(framework, @"^net[0-9]+\.[0-9]+$") || !IsPlatform(imagePlatform))
             throw new InvalidOperationException("The profile contract requires a Linux image, a .NET target framework and a .deps.json in /app.");
-        return new BaseImage(root.GetProperty("Id").GetString()!, platform, framework, depsFile,
+        return new BaseImage(indexId ?? root.GetProperty("Id").GetString()!, imagePlatform, framework, depsFile,
             labels.TryGetProperty(Label + "base-id", out _));
     }
 
@@ -275,6 +368,8 @@ public sealed class ImageProfileBuilder
         if (recipe.SchemaVersion != 1 || string.IsNullOrWhiteSpace(recipe.BaseImage) ||
             string.IsNullOrWhiteSpace(recipe.Shells) || recipe.Packages is null)
             throw new InvalidOperationException("A version 1 recipe requires a base image, a shell settings file and a packages object.");
+        if (recipe.BaseImage.StartsWith('-') || (recipe.Platform is not null && !IsPlatform(recipe.Platform)))
+            throw new InvalidOperationException("Choose a base image reference and a Linux platform such as linux/amd64 or linux/arm64.");
         var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var (id, version) in recipe.Packages)
             if (!ids.Add(id) || !Regex.IsMatch(id, @"^[A-Za-z0-9][A-Za-z0-9._-]*$") ||
@@ -299,6 +394,21 @@ public sealed class ImageProfileBuilder
     private static string ArchivePath(string directory, string id, string version) =>
         Path.Combine(directory, "nuget", id.ToLowerInvariant(), version.ToLowerInvariant(), ArchiveName(id, version));
 
+    private static void SetProfilePermissions(string profile, string feed)
+    {
+        if (OperatingSystem.IsWindows())
+            return;
+
+        const UnixFileMode mode = UnixFileMode.UserRead | UnixFileMode.UserWrite |
+                                  UnixFileMode.GroupRead | UnixFileMode.OtherRead;
+        const UnixFileMode directoryMode = mode | UnixFileMode.UserExecute |
+                                           UnixFileMode.GroupExecute | UnixFileMode.OtherExecute;
+        File.SetUnixFileMode(profile, directoryMode);
+        File.SetUnixFileMode(feed, directoryMode);
+        foreach (var file in Directory.EnumerateFiles(profile, "*", SearchOption.AllDirectories))
+            File.SetUnixFileMode(file, mode);
+    }
+
     private static async Task<T> ReadJsonAsync<T>(string path, CancellationToken token)
     {
         await using var file = File.OpenRead(path);
@@ -312,7 +422,8 @@ public sealed class ImageProfileBuilder
         await JsonSerializer.SerializeAsync(file, value, Json, token);
     }
 
-    private sealed record BaseImage(string Id, string Platform, string TargetFramework, string DepsFile, bool IsDerived);
+    private sealed record BaseImage(string Id, string Platform, string TargetFramework, string DepsFile, bool IsDerived,
+        string? RegistryReference = null);
     private sealed record RecipeInput(ImageRecipe Recipe, string Directory, string ShellPath, string? NuGetConfig,
         byte[] ShellSettings, string ShellSettingsSha256);
 
