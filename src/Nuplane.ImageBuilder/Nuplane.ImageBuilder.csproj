@@ -8,5 +8,6 @@
   </PropertyGroup>
   <ItemGroup>
     <None Include="../../README.md" Pack="true" PackagePath="/" />
+    <InternalsVisibleTo Include="Nuplane.ImageBuilder.Web" />
   </ItemGroup>
 </Project>

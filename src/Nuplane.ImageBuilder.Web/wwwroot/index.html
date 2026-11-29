@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Nuplane Image Builder</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/workbench.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="brand" href="/" aria-label="Nuplane Image Builder home">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        Nuplane <span>Image Builder</span>
+      </a>
+      <a class="docs" href="https://github.com/valence-works/nuplane-image-builder#readme" target="_blank" rel="noreferrer">Documentation <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="hero" aria-labelledby="intro">
+      <div class="hero-copy">
+        <p class="hero-label"><span></span> Local Docker workbench</p>
+        <h1 id="intro">Build an image.<br>See what ships.</h1>
+        <p>Start with a base image, add NuGet packages, and choose what the host runs.</p>
+        <div class="actions">
+          <button id="try-example" class="accent">Try the Hello example <span aria-hidden="true">→</span></button>
+          <button id="new-profile" class="hero-secondary">Build your own</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="workspace" id="workspace" aria-labelledby="workbench-title">
+      <div class="section-head">
+        <div>
+          <h2 id="workbench-title" tabindex="-1">Image workbench</h2>
+          <p id="workspace-note">Choose a base, pack your packages, and review the build plan.</p>
+        </div>
+        <ol class="steps" aria-label="Build progress">
+          <li id="step-pack" aria-current="step">Pack</li>
+          <li id="step-plan">Plan</li>
+          <li id="step-build">Build</li>
+          <li id="step-cargo">Inspect</li>
+        </ol>
+      </div>
+      <div class="workspace-grid">
+        <form id="profile-form" class="panel editor">
+          <fieldset id="profile-fields">
+            <section class="form-section" aria-labelledby="base-title">
+              <h3 id="base-title"><span class="section-icon base-icon" aria-hidden="true"></span>Base image</h3>
+              <div class="field-grid base-fields">
+                <label>Image reference <input id="base-image" value="nuplane-workbench/cshells-host:local" required></label>
+                <label>Platform
+                  <select id="platform">
+                    <option value="">Docker default</option>
+                    <option value="linux/amd64">Linux x64</option>
+                    <option value="linux/arm64">Linux ARM64</option>
+                  </select>
+                </label>
+              </div>
+              <label class="checkbox-row"><input id="pull-base" type="checkbox"> Pull from a registry and lock its digest</label>
+            </section>
+
+            <section class="form-section" aria-labelledby="packages-title">
+              <h3 id="packages-title"><span class="section-icon package-icon" aria-hidden="true"></span>NuGet packages</h3>
+              <div id="packages"></div>
+              <details class="source-settings">
+                <summary>Connect a feed</summary>
+                <label>NuGet v3 index or local folder <input id="feed" placeholder="https://packages.example.com/v3/index.json"></label>
+                <p class="hint">Private feeds use your local NuGet credentials.</p>
+              </details>
+              <div class="package-controls">
+                <div class="search-row">
+                  <label class="sr-only" for="query">Search packages</label>
+                  <input id="query" type="search" placeholder="Search packages by name">
+                  <label class="sr-only" for="search-source">Search feed</label>
+                  <select id="search-source">
+                    <option value="nuget">NuGet.org</option>
+                    <option value="custom">Connected feed</option>
+                  </select>
+                  <button id="search" type="button" class="secondary">Search</button>
+                </div>
+                <div id="search-results"></div>
+                <details id="manual">
+                  <summary>Add by package ID and version</summary>
+                  <div class="field-grid manual-fields">
+                    <label>Package ID <input id="manual-id" placeholder="MyCompany.Feature"></label>
+                    <label>Version <input id="manual-version" placeholder="1.2.3"></label>
+                    <label>Source
+                      <select id="manual-source">
+                        <option value="nuget">NuGet.org</option>
+                        <option value="custom">Connected feed</option>
+                      </select>
+                    </label>
+                    <button type="button" id="manual-add" class="secondary">Add package</button>
+                  </div>
+                </details>
+              </div>
+              <div class="drop-zone" id="drop-zone">
+                <div>
+                  <strong>Drop .nupkg files here</strong>
+                  <p class="hint">Available to use again in this workspace.</p>
+                </div>
+                <button id="choose-files" type="button" class="secondary">Upload packages</button>
+                <input id="archive" type="file" accept=".nupkg" multiple hidden aria-label="NuGet packages to upload">
+              </div>
+              <div id="uploads"></div>
+              <p id="source-status" class="hint message" role="status"></p>
+            </section>
+
+            <section class="form-section" aria-labelledby="shell-title">
+              <h3 id="shell-title"><span class="section-icon settings-icon" aria-hidden="true"></span>Shell settings</h3>
+              <div class="example-note" id="hello-note" hidden>
+                <label class="checkbox-row"><input id="hello-feature" type="checkbox" checked> Enable the Hello feature</label>
+                <p class="hint">The package supplies the feature. This setting lets the shell run it at <code>/demo/hello</code>.</p>
+              </div>
+              <div id="custom-features">
+                <div id="feature-list"></div>
+                <details id="add-feature-fields">
+                  <summary>Add a shell feature</summary>
+                  <div class="field-grid feature-fields">
+                    <label>Shell name <input id="feature-shell" value="default"></label>
+                    <label>Feature ID <input id="feature-id" placeholder="MyFeature"></label>
+                    <label>URL prefix <input id="feature-path" placeholder="Optional"></label>
+                    <button type="button" id="feature-add" class="secondary">Enable feature</button>
+                  </div>
+                  <p class="hint">Use the feature ID documented by the package.</p>
+                </details>
+                <p id="feature-status" class="message hint" role="status"></p>
+              </div>
+              <details id="shell-editor">
+                <summary>Edit shell settings JSON</summary>
+                <label for="shells" class="sr-only">CShells settings JSON</label>
+                <textarea id="shells" rows="9" spellcheck="false" required></textarea>
+              </details>
+            </section>
+            <section class="form-section">
+              <label>Output image tag <input id="output-tag" value="nuplane-workbench/my-profile:local" required></label>
+            </section>
+          </fieldset>
+        </form>
+
+        <aside class="sidebar" aria-label="Shipment and build output">
+          <section class="panel manifest" aria-labelledby="manifest-title">
+            <div class="manifest-head">
+              <div>
+                <h3 id="manifest-title">Shipment manifest</h3>
+                <p id="manifest-hint">Review what will go into your image.</p>
+              </div>
+              <span class="phase" id="phase">Draft</span>
+            </div>
+            <div id="manifest-body" class="manifest-body"></div>
+            <div class="manifest-footer">
+              <p id="job-status" class="message hint" role="status"></p>
+              <div class="actions">
+                <button id="plan" form="profile-form" type="submit" class="primary">Resolve build plan <span aria-hidden="true">→</span></button>
+                <button id="build" type="button" class="primary" hidden>Build &amp; verify <span aria-hidden="true">→</span></button>
+                <button id="view-cargo" type="button" class="primary" hidden>View cargo <span aria-hidden="true">↓</span></button>
+                <button id="cancel" type="button" class="secondary" hidden>Cancel</button>
+                <button id="export" type="button" class="secondary" hidden>Export recipe</button>
+              </div>
+            </div>
+          </section>
+          <section class="panel log-panel" aria-labelledby="logs-title">
+            <div class="output-header"><h3 id="logs-title">Build logs</h3><span id="log-status">Waiting for a plan</span></div>
+            <pre id="logs" tabindex="0" aria-label="Build log">Resolve a build plan to see package resolution and Docker output here.</pre>
+          </section>
+          <section class="panel cargo-panel" aria-labelledby="cargo-title">
+            <div class="output-header"><h3 id="cargo-title" tabindex="-1">Inspect cargo</h3><span id="cargo-status">No image yet</span></div>
+            <div id="cargo" class="cargo-body"><p class="hint">Build an image to inspect the packages and shell settings inside it.</p></div>
+            <div id="preview-actions" class="actions" hidden>
+              <button id="run-example" type="button" class="primary">Run the Hello example</button>
+              <a id="preview-link" class="button primary" target="_blank" rel="noreferrer" hidden>Open /demo/hello ↗</a>
+              <button id="stop-example" type="button" class="secondary" hidden>Stop example</button>
+            </div>
+            <p id="run-status" class="message hint" role="status"></p>
+          </section>
+        </aside>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
