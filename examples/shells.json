@@ -1,0 +1,16 @@
+{
+  "CShells": {
+    "Shells": {
+      "default": {
+        "Configuration": {
+          "WebRouting": {
+            "Path": "demo"
+          }
+        },
+        "Features": {
+          "Hello": true
+        }
+      }
+    }
+  }
+}

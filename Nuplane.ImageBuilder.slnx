@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/examples/">
+    <Project Path="examples/HelloFeature/HelloFeature.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/CShells.Host/CShells.Host.csproj" />
+    <Project Path="src/Nuplane.ImageBuilder.Cli/Nuplane.ImageBuilder.Cli.csproj" />
+    <Project Path="src/Nuplane.ImageBuilder/Nuplane.ImageBuilder.csproj" />
+  </Folder>
+</Solution>
