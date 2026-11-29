@@ -3,11 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light">
+  <meta name="color-scheme" content="light dark">
   <meta name="description" content="Try the Nuplane Image Builder guided example in your browser. Explore a base image, a NuGet package, and CShells settings.">
   <meta property="og:title" content="Nuplane Image Builder · Guided example">
   <meta property="og:description" content="Try the image-building workflow in your browser with recorded Docker results.">
   <title>Nuplane Image Builder · Guided example</title>
+  <script src="theme.js"></script>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="preview.css">
   <script type="module" src="preview.js"></script>
@@ -19,7 +20,10 @@
         <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
         Nuplane <span>Image Builder</span>
       </a>
-      <a class="docs" href="https://github.com/valence-works/nuplane-image-builder#open-the-web-workbench" target="_blank" rel="noreferrer">Local workbench <span aria-hidden="true">↗</span></a>
+      <div class="masthead-actions">
+        <button id="theme-switch" class="theme-switch" type="button" role="switch" aria-checked="false" aria-label="Dark mode"><span class="switch-track" aria-hidden="true"></span><span class="switch-label" aria-hidden="true">Dark mode</span></button>
+        <a class="docs" href="https://github.com/valence-works/nuplane-image-builder#open-the-web-workbench" target="_blank" rel="noreferrer">Local workbench <span aria-hidden="true">↗</span></a>
+      </div>
     </div>
   </header>
   <main class="wrap">

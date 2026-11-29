@@ -1,7 +1,7 @@
 .package-hint, .form-section > strong + p { margin-top: 6px; }
 .code-panel {
   padding: 11px;
-  background: #eff4f2;
+  background: var(--code);
   border-radius: 7px;
   font-size: .78rem;
   white-space: pre-wrap;
@@ -13,6 +13,6 @@
   margin: 0 17px 15px;
   padding: 10px;
   border-radius: 7px;
-  background: #eaf4ef;
+  background: var(--surface-accent);
 }
 .endpoint-result code { display: block; margin: 5px 0; overflow-wrap: anywhere; }

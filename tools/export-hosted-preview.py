@@ -162,7 +162,7 @@ def main():
     OUTPUT.mkdir(parents=True, exist_ok=True)
     for name in ("index.html", "preview.css", "preview.js"):
         shutil.copyfile(WEB / "HostedPreview" / name, OUTPUT / name)
-    for name in ("styles.css", "harbor.jpg"):
+    for name in ("styles.css", "theme.js", "harbor.jpg"):
         shutil.copyfile(WEB / "wwwroot" / name, OUTPUT / name)
     sample = api("/example")["packages"][0]
     workspace = uuid4()

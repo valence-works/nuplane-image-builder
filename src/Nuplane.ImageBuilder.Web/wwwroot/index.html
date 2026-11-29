@@ -3,8 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light">
+  <meta name="color-scheme" content="light dark">
   <title>Nuplane Image Builder</title>
+  <script src="/theme.js"></script>
   <link rel="stylesheet" href="/styles.css">
   <script type="module" src="/workbench.js"></script>
 </head>
@@ -15,7 +16,10 @@
         <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
         Nuplane <span>Image Builder</span>
       </a>
-      <a class="docs" href="https://github.com/valence-works/nuplane-image-builder#readme" target="_blank" rel="noreferrer">Documentation <span aria-hidden="true">↗</span></a>
+      <div class="masthead-actions">
+        <button id="theme-switch" class="theme-switch" type="button" role="switch" aria-checked="false" aria-label="Dark mode"><span class="switch-track" aria-hidden="true"></span><span class="switch-label" aria-hidden="true">Dark mode</span></button>
+        <a class="docs" href="https://github.com/valence-works/nuplane-image-builder#readme" target="_blank" rel="noreferrer">Documentation <span aria-hidden="true">↗</span></a>
+      </div>
     </div>
   </header>
   <main class="wrap">
