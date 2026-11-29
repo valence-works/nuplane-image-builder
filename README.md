@@ -61,7 +61,7 @@ Set `pullBaseImage` in the recipe and use a fully qualified registry reference. 
 ```json
 {
   "schemaVersion": 1,
-  "baseImage": "registry.example.com/cshells-host:preview",
+  "baseImage": "ghcr.io/valence-works/cshells-host:0.1.0-preview.2",
   "pullBaseImage": true,
   "platform": "linux/amd64",
   "shells": "shells.json",
@@ -105,8 +105,8 @@ Start with an empty `/app/profile`. The host consumes `shells.json`, `packages/`
 
 The local workbench covers profile authoring, build logs, and cargo inspection. A hosted developer portal could extend the same recipes and locks to shared package feeds, team image catalogs, and managed build workers.
 
-## Publish NuGet packages
+## Publish a release
 
-The [Publish Image Builder packages workflow](.github/workflows/publish-packages.yml) packs `Nuplane.ImageBuilder` and `Nuplane.ImageBuilder.Tool`, then installs and checks the packed tool. A manual run only produces the package artifacts. A published GitHub release also pushes both packages to NuGet.org, using the version in the release tag with any leading `v` removed. Mark preview tags such as `v0.1.0-preview.2` as prereleases on GitHub.
+The release workflow packs `Nuplane.ImageBuilder` and `Nuplane.ImageBuilder.Tool`, then installs and checks the packed tool. A published GitHub release pushes both packages to NuGet.org and publishes `ghcr.io/valence-works/cshells-host:<version>` for Linux AMD64 and ARM64. The packages and image use the same release version, with any leading `v` removed. Mark preview tags such as `v0.1.0-preview.2` as prereleases on GitHub. A manual workflow run produces NuGet package artifacts. [Publish Image Builder release workflow](.github/workflows/publish-packages.yml)
 
 Before publishing the first release, configure [NuGet.org Trusted Publishing](https://learn.microsoft.com/en-us/nuget/nuget-org/trusted-publishing) for owner `valence-works`, repository `nuplane-image-builder`, and workflow `publish-packages.yml`. Leave Environment blank and allow publishing new packages and versions for the two package IDs. Set `NUGET_ORG_USERNAME` in GitHub Actions to the corresponding NuGet.org username. The workflow accepts either a variable or a secret for that username and requests its publishing key through OIDC.
