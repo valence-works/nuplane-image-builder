@@ -41,8 +41,6 @@
   --log: #142632;
   --log-ink: #d2e7db;
   --error: #963d32;
-  --switch-track: #87a097;
-  --switch-knob: #fff;
   --focus: #247c69;
   font-synthesis: none;
 }
@@ -86,8 +84,6 @@
   --log: #0b161b;
   --log-ink: #d2e7db;
   --error: #ffb1a3;
-  --switch-track: #719f8b;
-  --switch-knob: #133126;
   --focus: #a6e6cc;
 }
 * { box-sizing: border-box; }
@@ -148,19 +144,37 @@ code, pre, textarea {
 .docs { font-size: .86rem; color: var(--link); text-decoration: none; }
 .docs:hover { text-decoration: underline; }
 .theme-switch {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 7px 9px;
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
   background: var(--secondary);
   border-color: var(--secondary-line);
   color: var(--secondary-ink);
-  font-size: .79rem;
 }
 .theme-switch:hover { background: var(--secondary-hover); border-color: var(--secondary-hover-line); }
-.switch-track { width: 24px; height: 14px; padding: 2px; display: flex; border-radius: 12px; background: var(--switch-track); }
-.switch-track::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--switch-knob); }
-.theme-switch[aria-checked="true"] .switch-track { justify-content: flex-end; background: var(--primary); }
+.theme-icon { position: relative; width: 18px; height: 18px; }
+.theme-icon::before, .theme-icon::after { position: absolute; content: ""; }
+.theme-switch[aria-checked="false"] .theme-icon::before {
+  top: 2px;
+  left: 6px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  box-shadow: -4px 3px 0 1px currentColor;
+}
+.theme-switch[aria-checked="true"] .theme-icon::before {
+  inset: 5px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+.theme-switch[aria-checked="true"] .theme-icon::after {
+  inset: 8px;
+  border-radius: 50%;
+  box-shadow: 0 -8px currentColor, 0 8px currentColor, 8px 0 currentColor, -8px 0 currentColor,
+    5.5px 5.5px currentColor, -5.5px 5.5px currentColor, 5.5px -5.5px currentColor, -5.5px -5.5px currentColor;
+}
 .hero {
   margin: 36px 0 35px;
   overflow: hidden;
@@ -312,15 +326,4 @@ details > label { margin-top: 10px; }
   .search-row input { grid-column: 1 / -1; }
   .drop-zone { align-items: stretch; flex-direction: column; }
   .drop-zone button { align-self: flex-start; }
-}
-@media (max-width: 420px) {
-  .switch-label { display: none; }
-  .theme-switch::before {
-    content: "";
-    width: 9px;
-    height: 9px;
-    margin-left: 2px;
-    border-radius: 50%;
-    box-shadow: -2px 2px currentColor;
-  }
 }

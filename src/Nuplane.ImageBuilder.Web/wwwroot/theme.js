@@ -14,12 +14,13 @@
   function apply() {
     const dark = saved === 'dark' || (saved !== 'light' && system.matches);
     root.dataset.theme = dark ? 'dark' : 'light';
-    control?.setAttribute('aria-checked', String(dark));
+    if (control) {
+      control.setAttribute('aria-checked', String(dark));
+      control.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
+    }
   }
 
-  apply();
-  system.addEventListener('change', apply);
-  document.addEventListener('DOMContentLoaded', () => {
+  function bindControl() {
     control = document.getElementById('theme-switch');
     apply();
     control.addEventListener('click', () => {
@@ -31,5 +32,12 @@
       }
       apply();
     });
-  });
+  }
+
+  apply();
+  system.addEventListener('change', apply);
+  if (document.readyState === 'loading')
+    document.addEventListener('DOMContentLoaded', bindControl, { once: true });
+  else
+    bindControl();
 })();

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Export the guided site from two real runs of the local Docker workbench."""
 
+import hashlib
 import http.client
 import io
 import json
@@ -158,12 +159,24 @@ def record(workspace, package, hello):
     }
 
 
+def write_site_assets(output):
+    output.mkdir(parents=True, exist_ok=True)
+    hosted = WEB / "HostedPreview"
+    shared = WEB / "wwwroot"
+    html = (hosted / "index.html").read_text(encoding="utf-8")
+    # Publish fresh URLs with the HTML so cached styles and scripts cannot be mixed with a new page.
+    for source in (hosted / "preview.css", hosted / "preview.js", shared / "styles.css", shared / "theme.js"):
+        content = source.read_bytes()
+        digest = hashlib.sha256(content).hexdigest()[:12]
+        name = f"{source.stem}.{digest}{source.suffix}"
+        (output / name).write_bytes(content)
+        html = html.replace(f'"{source.name}"', f'"{name}"')
+    (output / "index.html").write_text(html, encoding="utf-8")
+    shutil.copyfile(shared / "harbor.jpg", output / "harbor.jpg")
+
+
 def main():
-    OUTPUT.mkdir(parents=True, exist_ok=True)
-    for name in ("index.html", "preview.css", "preview.js"):
-        shutil.copyfile(WEB / "HostedPreview" / name, OUTPUT / name)
-    for name in ("styles.css", "theme.js", "harbor.jpg"):
-        shutil.copyfile(WEB / "wwwroot" / name, OUTPUT / name)
+    write_site_assets(OUTPUT)
     sample = api("/example")["packages"][0]
     workspace = uuid4()
     package = upload_example(workspace, sample)
