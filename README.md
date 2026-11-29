@@ -4,6 +4,8 @@ Build a specialized container image from a NuGet package list and CShells settin
 
 ## Open the web workbench
 
+Try the [hosted Hello walkthrough](https://lilac-walrus-qev9.here.now/) in your browser. It replays real Docker results for the same profile with the Hello feature enabled and disabled. It includes the manifest, cargo inspection, and a downloadable recipe for each setting.
+
 From the checkout, run `dotnet run --project src/Nuplane.ImageBuilder.Web` and open `http://127.0.0.1:5187`. You need the .NET 10 SDK, Docker, and Buildx. Set `NUPLANE_WORKBENCH_PORT` to use a different loopback port.
 
 Choose **Try the Hello example** to pack a sample package, review the plan, build and verify the image, then open the running endpoint. For your own profile, choose a base, search NuGet.org, connect a NuGet v3 feed or local feed folder, or upload `.nupkg` files. Edit CShells settings, review the resolved manifest, and inspect the baked cargo after the build. For authenticated feeds, enter an exact package ID and version and configure the local NuGet credentials for the `custom` source.
@@ -11,6 +13,8 @@ Choose **Try the Hello example** to pack a sample package, review the plan, buil
 The workbench resolves recipes through the same C# library as the CLI. **Export recipe** downloads the recipe, lock, shell settings, source configuration, and any uploaded archives used as a local feed. Extract the ZIP and run `nuplane-image build recipe.json --tag my-profile:local`. Use a registry-backed base for a lock you want to build on another machine.
 
 The workbench listens on loopback and uses the current user's Docker and NuGet configuration. Browser drafts and uploaded archives are retained locally. Build working files go under `.artifacts/workbench`.
+
+To refresh the hosted recording, start the local workbench on port 5187 and run `python3 tools/export-hosted-preview.py`. The script builds and verifies both variants using the same package archive, captures their endpoint responses, and exports the static site to `.artifacts/hosted-preview/site`.
 
 ## Try the sample
 

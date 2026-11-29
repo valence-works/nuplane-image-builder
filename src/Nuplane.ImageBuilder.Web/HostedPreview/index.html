@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="Try the Nuplane Image Builder guided example in your browser. Explore a base image, a NuGet package, and CShells settings.">
+  <meta property="og:title" content="Nuplane Image Builder · Guided example">
+  <meta property="og:description" content="Try the image-building workflow in your browser with recorded Docker results.">
+  <title>Nuplane Image Builder · Guided example</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="preview.css">
+  <script type="module" src="preview.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="brand" href="./" aria-label="Nuplane Image Builder home">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        Nuplane <span>Image Builder</span>
+      </a>
+      <a class="docs" href="https://github.com/valence-works/nuplane-image-builder#open-the-web-workbench" target="_blank" rel="noreferrer">Local workbench <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="hero" aria-labelledby="intro">
+      <div class="hero-copy">
+        <p class="hero-label"><span></span> Hosted guided example</p>
+        <h1 id="intro">Build an image.<br>See what ships.</h1>
+        <p>Explore the workbench with recorded Docker builds. Try the Hello feature with a single package and two shell settings.</p>
+        <div class="actions">
+          <a href="#workspace" class="button accent" id="try-example">Try the Hello example <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="workspace" id="workspace" aria-labelledby="workbench-title">
+      <div class="section-head">
+        <div>
+          <h2 id="workbench-title" tabindex="-1">Image workbench</h2>
+          <p>The same base and package ship in both profiles. The shell setting changes what runs.</p>
+        </div>
+        <ol class="steps" aria-label="Build progress">
+          <li id="step-pack" aria-current="step">Pack</li>
+          <li id="step-plan">Plan</li>
+          <li id="step-build">Build</li>
+          <li id="step-cargo">Inspect</li>
+        </ol>
+      </div>
+      <div class="workspace-grid">
+        <div class="panel editor">
+          <section class="form-section" aria-labelledby="base-title">
+            <h3 id="base-title"><span class="section-icon base-icon" aria-hidden="true"></span>Base image</h3>
+            <strong>Stock CShells Host</strong>
+            <p class="hint">A .NET host with Nuplane and CShells. The host loads the packages baked into the profile.</p>
+          </section>
+          <section class="form-section" aria-labelledby="packages-title">
+            <h3 id="packages-title"><span class="section-icon package-icon" aria-hidden="true"></span>NuGet packages</h3>
+            <div class="package-row">
+              <div><strong id="sample-id">Nuplane.ImageBuilder.Examples.Hello</strong><small id="sample-version">Loading the recorded package version…</small></div>
+            </div>
+            <p class="hint package-hint">This package supplies the Hello feature and its endpoint.</p>
+          </section>
+          <section class="form-section" aria-labelledby="shell-title">
+            <h3 id="shell-title"><span class="section-icon settings-icon" aria-hidden="true"></span>Shell settings</h3>
+            <div class="example-note">
+              <label class="checkbox-row"><input id="hello-feature" type="checkbox" checked disabled> Enable the Hello feature</label>
+              <p class="hint">Try the build again with this unchecked to see what happens to <code>/demo/hello</code>.</p>
+            </div>
+            <details>
+              <summary>View shell settings JSON</summary>
+              <pre id="shells" class="code-panel"></pre>
+            </details>
+          </section>
+        </div>
+
+        <aside class="sidebar" aria-label="Shipment and build output">
+          <section class="panel manifest" aria-labelledby="manifest-title">
+            <div class="manifest-head">
+              <div>
+                <h3 id="manifest-title">Shipment manifest</h3>
+                <p>The plan pins the base, package versions, and shell settings.</p>
+              </div>
+              <span class="phase" id="phase">Draft</span>
+            </div>
+            <div id="manifest-body" class="manifest-body"></div>
+            <div class="manifest-footer">
+              <p id="job-status" class="message hint" role="status" tabindex="-1">Loading the recorded example…</p>
+              <div class="actions">
+                <button id="plan" type="button" class="primary" disabled>Resolve build plan</button>
+                <button id="build" type="button" class="primary" hidden>Replay build &amp; verification</button>
+                <button id="view-cargo" type="button" class="primary" hidden>View cargo ↓</button>
+                <a id="download" class="button secondary" download hidden>Download recipe</a>
+              </div>
+            </div>
+          </section>
+          <section class="panel log-panel" aria-labelledby="logs-title">
+            <div class="output-header"><h3 id="logs-title">Build logs</h3><span>Recorded build summary</span></div>
+            <pre id="logs" tabindex="0" aria-label="Build log">Resolve a plan to begin the walkthrough.</pre>
+          </section>
+          <section class="panel cargo-panel" aria-labelledby="cargo-title">
+            <div class="output-header"><h3 id="cargo-title" tabindex="-1">Inspect cargo</h3><span id="cargo-status">Waiting for build replay</span></div>
+            <div id="cargo" class="cargo-body"><p class="hint">Replay the build to inspect the packages and settings from the recorded image.</p></div>
+            <div class="actions hosted-endpoint" id="endpoint-actions" hidden>
+              <button id="show-endpoint" class="primary" type="button">Show endpoint result</button>
+            </div>
+            <div class="endpoint-result" id="endpoint" role="status" hidden></div>
+          </section>
+        </aside>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

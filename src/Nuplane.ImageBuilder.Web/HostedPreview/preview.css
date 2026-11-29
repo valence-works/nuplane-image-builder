@@ -1,0 +1,18 @@
+.package-hint, .form-section > strong + p { margin-top: 6px; }
+.code-panel {
+  padding: 11px;
+  background: #eff4f2;
+  border-radius: 7px;
+  font-size: .78rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.manifest-item details { margin-top: 7px; }
+.hosted-endpoint { margin-bottom: 13px; }
+.endpoint-result {
+  margin: 0 17px 15px;
+  padding: 10px;
+  border-radius: 7px;
+  background: #eaf4ef;
+}
+.endpoint-result code { display: block; margin: 5px 0; overflow-wrap: anywhere; }
