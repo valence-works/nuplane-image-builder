@@ -14,3 +14,8 @@ For a new build, use a [Rivetline recipe and lock](https://github.com/valence-wo
 Existing [releases](https://github.com/valence-works/nuplane-image-builder/releases), packages, image digests and [historical instructions](https://github.com/valence-works/nuplane-image-builder/blob/db86fadd92aea38d9d0711acade0e4205cb73fc2/README.md) remain available for pinned builds. This repository no longer publishes packages or images.
 
 [Nuplane](https://github.com/valence-works/nuplane) continues to resolve and load packages at runtime. See the [retirement record](https://github.com/valence-works/nuplane-image-builder/issues/1) for the cutover evidence.
+
+<a id="open-the-web-workbench"></a>
+## Historical workbench instructions
+
+For a pinned Image Builder checkout, see the [original local workbench instructions](https://github.com/valence-works/nuplane-image-builder/blob/db86fadd92aea38d9d0711acade0e4205cb73fc2/README.md#open-the-web-workbench).
